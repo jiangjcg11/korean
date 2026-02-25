@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Typing Master Retro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Sans+SC:wght@400;700&family=Nanum+Myeongjo:wght@400;700&family=Nanum+Pen+Script&family=Gowun+Dodum&family=Do+Hyeon&family=Jua&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="typing-retro.css">
+</head>
+<body class="flex flex-col h-screen text-sm md:text-base">
+
+    <div id="view-menu" class="view active">
+        <h1 class="text-2xl md:text-3xl mb-6 md:mb-8 font-bold text-center px-4">在线打字教室<br><span class="text-sm font-normal text-gray-400">Typing Master Retro</span></h1>
+        
+        <div class="retro-border flex flex-col relative flex-1 max-h-[85vh]">
+            <div class="bg-[#ccc] text-black text-center py-2 font-bold">文件夹列表 (FOLDERS)</div>
+            <div class="flex-1 overflow-y-auto" id="main-folder-list"></div>
+        </div>
+    </div>
+
+    <div id="view-folders" class="view">
+        <div class="retro-border flex flex-col relative flex-1 max-h-[85vh]">
+            <div class="retro-header">
+                <div class="retro-close-btn" onclick="app.navTo('menu')">x</div>
+                <span>选择文件夹</span>
+            </div>
+            <div class="flex-1 overflow-y-auto" id="folder-list-container"></div>
+        </div>
+    </div>
+
+    <div id="view-articles" class="view">
+        <div class="retro-border flex flex-col relative flex-1 max-h-[85vh]">
+            <div class="retro-header">
+                <div class="retro-close-btn" onclick="app.navTo('menu')">x</div>
+                <span id="article-view-title" class="truncate px-8">文件夹内容</span>
+            </div>
+            <div class="flex-1 overflow-y-auto" id="article-list-container"></div>
+        </div>
+    </div>
+
+    <div id="view-settings" class="view">
+        <div class="retro-border flex flex-col relative flex-1 max-h-[85vh]">
+            <div class="retro-header">
+                <div class="retro-close-btn" onclick="app.navTo('menu')">x</div>
+                <span>设置 (SETTINGS)</span>
+            </div>
+            
+            <div class="p-6 md:p-8 flex-1 overflow-y-auto text-sm md:text-base">
+                
+                <label class="flex items-center justify-between cursor-pointer mb-6">
+                    <span>自动朗读 (TTS)</span>
+                    <input type="checkbox" id="tts-toggle" checked onchange="app.toggleSetting('tts', this.checked)">
+                </label>
+
+                <label class="flex items-center justify-between cursor-pointer mb-6">
+                    <span>打错提示音 (Error Sound)</span>
+                    <input type="checkbox" id="error-sound-toggle" checked onchange="app.toggleSetting('errorSound', this.checked)">
+                </label>
+                
+                <div class="mb-6">
+                    <div class="flex justify-between mb-2">
+                        <span>音量 (Volume)</span>
+                        <span id="vol-display">50%</span>
+                    </div>
+                    <input type="range" id="volume-slider" min="0" max="1" step="0.1" value="0.5" onchange="app.setVolume(this.value)">
+                </div>
+
+                <div class="mb-6 space-y-2 border-t border-gray-800 pt-4">
+                    <div>
+                        <div class="flex justify-between text-sm text-[#aaa] mb-1">
+                            <span>韩语语音包 (TTS Voice)</span>
+                        </div>
+                        <select id="voice-select" class="w-full bg-black border border-white text-white p-2 outline-none text-sm" onchange="app.setVoice(this.value)">
+                            <option value="">系统默认 (Default)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="mb-6 space-y-2 border-t border-gray-800 pt-4">
+                     <div>
+                        <div class="flex justify-between text-sm text-[#aaa] mb-1">
+                            <span>韩语字体 (Korean Font)</span>
+                        </div>
+                        <select id="font-select" class="w-full bg-black border border-white text-white p-2 outline-none text-sm" onchange="app.setFontFamily(this.value)">
+                            <option value="'Noto Sans KR', sans-serif">Noto Sans KR (标准黑体)</option>
+                            <option value="'Nanum Myeongjo', serif">Nanum Myeongjo (明朝/宋体)</option>
+                            <option value="'Gowun Dodum', sans-serif">Gowun Dodum (高云圆润体)</option>
+                            <option value="'Do Hyeon', sans-serif">Do Hyeon (复古标题体)</option>
+                            <option value="'Jua', sans-serif">Jua (可爱手写体)</option>
+                            <option value="'Nanum Pen Script', cursive">Nanum Pen Script (细钢笔字)</option>
+                        </select>
+                        <div class="mt-3 p-4 border border-gray-800 bg-[#0a0a0a] text-center text-lg md:text-xl text-white tracking-wide" style="font-family: var(--korean-font);">
+                            안녕하세요. 한글 폰트 미리보기입니다.
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mt-8 border-t border-gray-800 pt-6 flex flex-col gap-4">
+                    <button class="border border-white py-2 hover:bg-white hover:text-black transition-colors" onclick="app.exportData()">导出备份 (Export Backup)</button>
+                    <div class="relative">
+                        <input type="file" id="import-file" accept=".json" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" onchange="app.importData(this)">
+                        <button class="w-full border border-white py-2 hover:bg-white hover:text-black transition-colors pointer-events-none">导入数据 (Import Data)</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="view-game" class="view">
+        <div class="retro-border flex flex-col" style="flex: 1; max-height: 85vh;">
+            <div class="retro-header relative flex items-center justify-center">
+                <div class="retro-close-btn" onclick="game.exit()">x</div>
+                <span id="game-title-display" class="truncate px-36">打字练习</span>
+                
+                <div class="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-2 bg-white pl-2">
+                    <div class="flex gap-1">
+                        <button class="w-6 h-6 border border-black text-black text-[10px] hover:bg-black hover:text-white transition-colors flex items-center justify-center" onclick="app.setFontSize('small')" title="小字体">A-</button>
+                        <button class="w-6 h-6 border border-black text-black text-[10px] hover:bg-black hover:text-white transition-colors flex items-center justify-center" onclick="app.setFontSize('normal')" title="标准字体">A</button>
+                        <button class="w-6 h-6 border border-black text-black text-[10px] hover:bg-black hover:text-white transition-colors flex items-center justify-center" onclick="app.setFontSize('large')" title="大字体">A+</button>
+                    </div>
+
+                    <div class="w-px h-3 bg-gray-400 mx-1"></div>
+
+                    <button id="btn-star-sentence" class="text-xs border border-black text-black px-2 py-1 h-6 hover:bg-black hover:text-white transition-colors flex items-center gap-1" onclick="game.toggleStar()" title="标星 / 取消标星">
+                        <i id="icon-star-sentence" class="ph ph-star"></i>
+                    </button>
+
+                    <button class="text-xs border border-black text-black px-2 py-1 h-6 hover:bg-black hover:text-white transition-colors flex items-center gap-1" onclick="game.readCurrentSentence()" title="朗读当前句子">
+                        <i class="ph ph-speaker-high"></i> <span class="hidden md:inline">朗读</span>
+                    </button>
+                </div>
+            </div>
+            
+            <div id="game-original" class="p-4 border-b border-gray-800 text-center min-h-[60px] flex items-center justify-center"></div>
+            
+            <div class="typing-area relative flex-1" onclick="game.focus()">
+                <div id="words-container"></div>
+                <input type="text" id="hidden-input" class="opacity-0 w-1 h-1" autocomplete="off" spellcheck="false">
+            </div>
+
+            <div class="border-b border-white p-2 bg-[#111] flex flex-col gap-1">
+                <div class="flex justify-between text-xs text-gray-400 mb-1">
+                    <span>进度 (Progress) - 点击任意小段落即可精准跳转</span>
+                    <span id="game-progress-text">0 / 0</span>
+                </div>
+                <div id="game-progress-segments" class="w-full h-3 flex gap-[2px]"></div>
+            </div>
+
+            <div id="game-translation" class="p-4 text-center min-h-[60px] border-t border-gray-800 flex items-center justify-center"></div>
+            
+            <div class="bottom-bar">
+                <span>WPM: <span id="stat-curr" class="text-green-400">0</span></span>
+                <span>ACC: <span id="stat-acc" class="text-yellow-400">100%</span></span>
+                <span class="text-gray-500 hidden md:inline">PREV: <span id="stat-prev">0</span></span>
+            </div>
+        </div>
+    </div>
+
+    <div id="editor-modal" class="hidden fixed inset-0 bg-black bg-opacity-90 z-50 flex items-center justify-center p-2 md:p-4">
+        <div class="retro-border flex flex-col w-full h-[95vh] max-w-[98%] bg-black">
+            <div class="retro-header">
+                <div class="retro-close-btn" onclick="editor.close()">x</div>
+                <span>编辑文章</span>
+                <button class="absolute right-2 top-1/2 -translate-y-1/2 text-xs border border-black text-black bg-white px-2 py-1 hover:bg-black hover:text-white" onclick="editor.readKorean()"><i class="ph ph-speaker-high"></i> 试听韩语</button>
+            </div>
+            <div class="p-4 border-b border-gray-800 flex items-center gap-2">
+                <span class="whitespace-nowrap text-sm text-gray-400">标题:</span>
+                <input type="text" id="edit-title" class="flex-1 bg-transparent border-b border-gray-600 outline-none text-white px-2 py-1" placeholder="文章标题...">
+            </div>
+            <div class="flex-1 p-4 relative">
+                <textarea id="bulk-textarea" placeholder="在此粘贴文本。格式：一行韩语，下一行对应中文翻译..."></textarea>
+            </div>
+            <div class="p-4 border-t border-gray-800 flex justify-between">
+                <button class="border border-red-500 text-red-500 px-4 py-2 hover:bg-red-500 hover:text-white transition-colors text-sm" onclick="editor.delete()">删除</button>
+                <div class="flex gap-4">
+                    <button class="border border-gray-500 text-gray-400 px-4 py-2 hover:bg-gray-800 transition-colors text-sm" onclick="editor.close()">取消</button>
+                    <button class="border border-white bg-white text-black px-6 py-2 hover:bg-gray-200 transition-colors font-bold text-sm" onclick="editor.save()">保存</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="custom-prompt-modal" class="hidden fixed inset-0 bg-black bg-opacity-90 z-50 flex items-center justify-center p-4">
+        <div class="retro-border w-full max-w-md bg-black">
+            <div class="retro-header">
+                <div class="retro-close-btn" onclick="customPrompt.close()">x</div>
+                <span>输入</span>
+            </div>
+            <div class="p-6">
+                <label id="prompt-title" class="block mb-4 text-sm text-gray-300"></label>
+                <input type="text" id="prompt-input" class="w-full bg-transparent border border-white p-2 text-white outline-none mb-6" autocomplete="off">
+                <div class="flex justify-end gap-3">
+                    <button class="border border-gray-500 text-gray-400 px-4 py-1 hover:bg-gray-800 text-sm" onclick="customPrompt.close()">取消</button>
+                    <button id="prompt-confirm-btn" class="border border-white bg-white text-black px-6 py-1 hover:bg-gray-200 font-bold text-sm">确认</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="typing-retro.js"></script>
+</body>
+</html>

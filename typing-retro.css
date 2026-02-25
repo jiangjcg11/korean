@@ -1,0 +1,323 @@
+:root {
+    /* 核心颜色变量定义，方便统一修改复古风格 */
+    --bg-color: #000000;
+    --text-main: #ffffff;
+    --text-dim: #666666;       /* 未激活文字的暗色 */
+    --border-color: #ffffff;
+    
+    /* 状态颜色 */
+    --color-correct: #4ade80;  /* 正确: 绿色 */
+    --color-error: #ef4444;    /* 错误: 红色 */
+    --color-star: #facc15;     /* 星标: 黄色 */
+
+    /* 动态变量（会被 JS 覆盖） */
+    --font-scale: 1;
+    --korean-font: 'Noto Sans KR', sans-serif;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'JetBrains Mono', 'Noto Sans SC', 'Noto Sans KR', sans-serif;
+    background-color: var(--bg-color);
+    color: var(--text-main);
+    overflow: hidden; /* 防止页面整体滚动 */
+    user-select: none; /* 防止双击误选文字干扰打字 */
+    -webkit-tap-highlight-color: transparent;
+    
+    /* 字体渲染优化：让文字边缘更平滑锐利，适合长时间打字阅读 */
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+}
+
+/* 隐藏滚动条但保留滚动功能（复古沉浸感） */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: #111; }
+::-webkit-scrollbar-thumb { background: #444; }
+::-webkit-scrollbar-thumb:hover { background: #666; }
+
+/* 视图切换逻辑 (实现全局水平与垂直居中) */
+.view {
+    display: none;
+    flex: 1;                 /* 动态占据屏幕(除底部栏外)的所有剩余空间 */
+    flex-direction: column;
+    justify-content: center; /* 核心：垂直居中 */
+    align-items: center;     /* 核心：水平居中 */
+    width: 100%;
+    padding: 10px 0;         /* 留出上下呼吸空间，防止小屏贴边 */
+}
+.view.active {
+    display: flex;
+}
+
+/* -------------------------------------
+ * 通用复古 UI 组件 (实现更宽的界面)
+ * ------------------------------------- */
+ .retro-border {
+    border: 2px solid var(--border-color);
+    background: var(--bg-color);
+    width: 98%;           /* 加宽到占据屏幕 98% 的空间 */
+    max-width: none;      /* 核心修改：彻底取消最大宽度限制 */
+    display: flex;
+    flex-direction: column;
+}
+
+.retro-header {
+    border-bottom: 2px solid var(--border-color);
+    padding: 8px;
+    text-align: center;
+    position: relative;
+    font-weight: bold;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--text-main);
+    color: var(--bg-color);
+}
+
+.retro-close-btn {
+    position: absolute;
+    left: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 24px;
+    height: 24px;
+    border: 1px solid var(--bg-color);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    cursor: pointer;
+    font-weight: bold;
+    transition: all 0.2s;
+}
+.retro-close-btn:hover {
+    background: var(--bg-color);
+    color: var(--text-main);
+}
+
+/* 列表项样式 */
+.retro-list-item {
+    padding: 10px 14px;
+    border-bottom: 1px solid #222;
+    cursor: pointer;
+    transition: background 0.1s;
+}
+.retro-list-item:hover, .retro-list-item.selected {
+    background: var(--text-main);
+    color: var(--bg-color);
+}
+.retro-list-item.selected .text-gray-500 { color: #444; }
+.retro-list-item.selected .text-yellow-400 { color: #b45309; }
+
+/* -------------------------------------
+ * 打字游戏核心区域 (专门为打字优化)
+ * ------------------------------------- */
+
+/* 隐藏顶部的原文显示 */
+#game-original { display: none !important; }
+
+.typing-area {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px 32px;
+    background: var(--bg-color);
+    cursor: text;
+}
+
+#words-container {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    /* 单词与单词之间的间距，完美跟随字体等比缩放 */
+    row-gap: calc(1.8rem * var(--font-scale));
+    column-gap: calc(1.2rem * var(--font-scale));
+}
+
+.word-block {
+    display: flex;
+    flex-direction: column;
+    position: relative;
+}
+
+/* 1. 原文行样式 */
+.word-original {
+    font-size: calc(1.5rem * var(--font-scale));
+    line-height: 1.2;
+    color: var(--text-dim); /* 暗色：降低非当前词的视觉干扰 */
+    font-family: var(--korean-font);
+    margin-bottom: 0.15em;
+    white-space: nowrap;
+    letter-spacing: 0.02em; /* 微调韩文间距，更易读 */
+    transition: color 0.2s, text-shadow 0.2s;
+}
+
+/* 当用户敲击到当前词组时，原文亮起并微微发光 */
+.word-block.active .word-original {
+    color: var(--text-main);
+    text-shadow: 0 0 8px rgba(255, 255, 255, 0.4);
+}
+
+/* 2. 输入行样式 */
+.word-input {
+    font-size: calc(1.5rem * var(--font-scale));
+    min-height: calc(1.5rem * var(--font-scale) * 1.3); 
+    line-height: 1.2;
+    color: var(--text-dim);
+    font-family: var(--korean-font);
+    white-space: nowrap;
+    border-bottom: 2px solid #333; /* 引导线 */
+    letter-spacing: 0.02em;
+    padding-bottom: 2px;
+}
+
+/* 当前打字的引导线亮起 */
+.word-block.active .word-input {
+    border-bottom-color: var(--text-main);
+}
+
+/* 3. 单字正误状态与动画 */
+.orig-char { 
+    position: relative; 
+    display: inline-block; 
+}
+
+/* 精确的错误红点 (相对单位，完美等比缩放) */
+.orig-char.has-error::before {
+    content: '●';
+    position: absolute;
+    top: -0.7em;         
+    left: 50%;
+    transform: translateX(-50%);
+    color: var(--color-error);
+    font-size: 0.4em;
+    text-shadow: 0 0 4px rgba(239, 68, 68, 0.6); /* 红点发光，更加醒目 */
+}
+
+.correct { 
+    color: var(--color-correct); 
+    text-shadow: 0 0 5px rgba(74, 222, 128, 0.2); 
+}
+
+.incorrect { 
+    color: var(--color-error); 
+    text-decoration: line-through; 
+    text-decoration-thickness: 2px; /* 加粗删除线，防止和韩文字画混淆 */
+}
+
+/* 当前正在输入的字：白色高亮 */
+.typing-char { 
+    color: var(--text-main); 
+    text-shadow: 0 0 5px rgba(255, 255, 255, 0.5); 
+}
+
+/* 4. 优化后的打字光标 (解决宽度过宽和导致文字后移的问题) */
+
+/* 被标记为光标宿主的字符容器 */
+.current-cursor-target {
+    position: relative; /* 为绝对定位的光标提供锚点 */
+}
+
+/* 使用伪元素创建细线光标，绝对定位，不占空间 */
+.current-cursor-target::after {
+    content: '';
+    position: absolute;
+    right: -1px;          /* 精确定位在字符右侧 */
+    top: 12%;             /* 上下留一点空隙，更美观 */
+    height: 76%;          /* 光标高度 */
+    width: 2px;           /* 【核心】这里控制光标宽度，2px 为细线 */
+    background-color: var(--text-main);
+    animation: blink-caret 1s step-end infinite;
+}
+
+@keyframes blink-caret {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0; }
+}
+
+/* -------------------------------------
+ * 底部状态与杂项UI
+ * ------------------------------------- */
+.bottom-bar {
+    background: var(--text-main);
+    color: var(--bg-color);
+    padding: 6px 12px;
+    font-size: 12px;
+    display: flex;
+    justify-content: space-between;
+    font-weight: bold;
+}
+
+.game-stats-row {
+    display: flex;
+    border-top: 2px solid var(--border-color);
+    background: #080808;
+}
+.game-stat-cell {
+    flex: 1;
+    text-align: center;
+    padding: 10px;
+    font-size: 13px;
+    border-right: 2px solid var(--border-color);
+    font-weight: bold;
+    color: #ccc;
+}
+.game-stat-cell span {
+    color: var(--text-main);
+}
+.game-stat-cell:last-child {
+    border-right: none;
+}
+
+/* 图标按钮交互 */
+.icon-btn {
+    padding: 4px;
+    border-radius: 4px;
+    transition: color 0.2s, transform 0.1s;
+}
+.icon-btn:hover {
+    transform: scale(1.1);
+}
+
+/* 设置界面的滑块定制 */
+input[type=range] {
+    -webkit-appearance: none;
+    width: 100%;
+    background: transparent;
+}
+input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    height: 16px;
+    width: 16px;
+    background: var(--border-color);
+    cursor: pointer;
+    margin-top: -6px; 
+}
+input[type=range]::-webkit-slider-runnable-track {
+    width: 100%;
+    height: 4px;
+    cursor: pointer;
+    background: #333;
+}
+input[type=range]:focus { outline: none; }
+
+/* 编辑器输入框 */
+#bulk-textarea {
+    width: 100%;
+    height: 100%;
+    background: #0a0a0a;
+    color: #eee;
+    border: 1px solid #333;
+    padding: 16px;
+    font-family: 'JetBrains Mono', monospace;
+    resize: none;
+    outline: none;
+    line-height: 1.5;
+}
+#bulk-textarea:focus {
+    border-color: #666;
+}
